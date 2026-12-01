@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema Experto — Dictaminación Circular 3/2025 Banxico</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/semaforo.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Micro-Sistema Experto: Calificación de Billetes (Circular 3/2025)</h1>
+      <p class="subtitulo">Motor Simbólico RETE | Versión Normativa Vigente: <strong>{{ version_normativa }}</strong></p>
+    </div>
+    <div class="telemetria-bar">
+      <span>Cronómetro Caso: <strong id="cronometro-display">0.0 s</strong></span>
+      <span>Casos en Sesión: <strong id="contador-sesion">0</strong></span>
+      <a href="/api/v1/sesion/exportar-csv" class="btn-secundario">Exportar Bitácora CSV</a>
+    </div>
+  </header>
+
+  <main class="layout-grid">
+    <!-- PANEL IZQUIERDO: CAPTURA PROGRESIVA EN 3 BLOQUES (RF-01) -->
+    <section class="panel-captura">
+      <div class="panel-header">
+        <h2>Inspección Física de la Pieza</h2>
+        <button type="button" id="btn-nuevo-caso" class="btn-outline">Iniciar Nuevo Caso</button>
+      </div>
+
+      <form id="form-dictamen" novalidate>
+        <div class="meta-caso-grid">
+          <label>ID del Caso
+            <input type="text" id="id_caso" value="CS-01" required />
+          </label>
+          <label>Origen del Dato (RES-03)
+            <select id="origen_dato">
+              <option value="SINTETICO" selected>SINTETICO</option>
+              <option value="REAL">REAL</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- BLOQUE 1: AUTENTICIDAD (salience 100) -->
+        <fieldset class="bloque-normativo" id="bloque-1">
+          <legend>Bloque 1 — Autenticidad (Título IV, Circular 3/2025)</legend>
+          <label class="check-row">
+            <input type="checkbox" id="sospecha_falsedad" />
+            <span>¿Existe sospecha fundada de falsedad o alteración de denominación?</span>
+          </label>
+          <label>Causal de Autenticidad
+            <select id="causal_autenticidad" disabled>
+              <option value="Ninguna" selected>Ninguna (Pieza auténtica)</option>
+              <option value="Ausencia_Seguridad">Ausencia de elementos de seguridad</option>
+              <option value="Falsificacion_Evidente">Falsificación evidente</option>
+              <option value="Alteracion_Denominacion">Alteración de denominación</option>
+            </select>
+          </label>
+          <p id="aviso-prelacion-ppf" class="nota-preventiva oculto">
+            Prelación Título IV activa: Si existe sospecha de falsedad, el dictamen terminal es <strong>PPF</strong> y los bloques 2 y 3 quedan omitidos.
+          </p>
+        </fieldset>
+
+        <!-- BLOQUE 2: CONSERVACIÓN DEL VALOR Y GEOMETRÍA (salience 80 y 60) -->
+        <fieldset class="bloque-normativo" id="bloque-2">
+          <legend>Bloque 2 — Conservación del Valor y Fracciones</legend>
+          <div class="grid-2">
+            <label>Cinta Adhesiva
+              <select id="tipo_cinta">
+                <option value="Ninguna" selected>Ninguna</option>
+                <option value="Transparente">Transparente (Válida)</option>
+                <option value="Opaca">Opaca (Anula valor)</option>
+              </select>
+            </label>
+            <label>Mensajes / Sellos Prohibidos
+              <select id="tipo_mensaje">
+                <option value="Ninguno" selected>Ninguno</option>
+                <option value="Politico">Político</option>
+                <option value="Religioso">Religioso</option>
+                <option value="Comercial">Comercial</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="union_piezas_distintas" />
+            <span>¿Une fragmentos provenientes de billetes distintos? (Regla 4.ª)</span>
+          </label>
+
+          <div class="grid-2">
+            <label>Área Faltante (cm²) <small>[Umbral: 6.16 cm²]</small>
+              <input type="number" id="area_faltante_cm2" step="0.01" min="0" max="120" value="0.00" required />
+            </label>
+            <label>Superficie Remanente (%) <small>[Fracción: &gt; 50.0%]</small>
+              <input type="number" id="porcentaje_superficie" step="0.1" min="0" max="100" value="100.0" required />
+            </label>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="una_sola_pieza" checked />
+            <span>¿La superficie remanente está en una sola pieza continua?</span>
+          </label>
+        </fieldset>
+
+        <!-- BLOQUE 3: APTITUD PARA CIRCULAR (salience 40 y 20) -->
+        <fieldset class="bloque-normativo" id="bloque-3">
+          <legend>Bloque 3 — Vigencia de Familia y Desgaste (Abanico Banxico)</legend>
+          <label>Familia Monetaria
+            <select id="familia_monetaria">
+              <option value="G" selected>Familia G (Vigente)</option>
+              <option value="F">Familia F (En proceso de retiro)</option>
+              <option value="D1">Familia D1 (En proceso de retiro)</option>
+              <option value="D">Familia D (En proceso de retiro)</option>
+              <option value="C">Familia C (En proceso de retiro)</option>
+              <option value="B">Familia B (En proceso de retiro)</option>
+            </select>
+          </label>
+          <div class="grid-2">
+            <label class="check-row">
+              <input type="checkbox" id="suciedad_excesiva" />
+              <span>Suciedad excesiva (&gt; Abanico)</span>
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="despintado_severo" />
+              <span>Despintado / desgaste severo</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div id="alerta-error" class="alerta-error oculto" role="alert"></div>
+        <button type="submit" class="btn-primario">Emitir Dictamen Normativo</button>
+      </form>
+    </section>
+
+    <!-- PANEL DERECHO: DICTAMEN EN 4 DIMENSIONES Y TRAZA XAI (RF-05, RNF-03) -->
+    <section class="panel-resultado">
+      <h2>Resolución del Motor de Inferencia</h2>
+      <div id="estado-inicial" class="placeholder-resultado">
+        Capture los atributos observables de la pieza y pulse <strong>Emitir Dictamen Normativo</strong> para ejecutar la red RETE.
+      </div>
+
+      <div id="contenedor-dictamen" class="oculto">
+        <div id="tarjeta-semaforo" class="tarjeta-semaforo">
+          <span class="etiqueta-terminal">DICTAMEN TERMINAL</span>
+          <h3 id="res-dictamen-final">—</h3>
+          <p id="res-disposicion">—</p>
+        </div>
+
+        <div class="dimensiones-grid">
+          <div class="dim-card">
+            <small>1. Autenticidad</small>
+            <strong id="res-autenticidad">—</strong>
+          </div>
+          <div class="dim-card">
+            <small>2. Conservación del Valor</small>
+            <strong id="res-valor">—</strong>
+          </div>
+          <div class="dim-card">
+            <small>3. Aptitud para Circular</small>
+            <strong id="res-aptitud">—</strong>
+          </div>
+        </div>
+
+        <div class="xai-panel">
+          <div class="xai-header">
+            <h3>Explicabilidad y Trazabilidad Legal (XAI)</h3>
+            <span id="res-latencia" class="badge-latencia">Motor: 0.00 ms</span>
+          </div>
+          <p class="meta-norma">
+            Norma aplicada: <strong id="res-version">—</strong> | Reglas disparadas: <strong id="res-reglas">—</strong>
+          </p>
+          <ol id="lista-traza-xai" class="lista-xai"></ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/evaluador.js') }}"></script>
+</body>
+</html>
